@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('admin.edit_product') if product else t('admin.new_product') }} - {{ t('admin.title') }}{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="/admin" class="btn-light">{{ t('admin.back_products') }}</a>
+</div>
+
+<div class="max-w-3xl mx-auto space-y-8">
+    <div class="panel space-y-6">
+        <h1 class="page-title">{{ t('admin.edit_product') if product else t('admin.new_product') }}</h1>
+
+        {% if error %}
+        <div class="rounded-xl border border-danger/30 bg-danger-surface text-danger px-4 py-3 text-sm font-medium">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="/admin/products/save" method="post" enctype="multipart/form-data" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="product_id" value="{{ product.id if product else '' }}">
+
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="name">{{ t('admin.name') }}</label>
+                    <input id="name" type="text" name="name" value="{{ product.name if product else '' }}" required>
+                </div>
+                <div>
+                    <label for="name_en">{{ t('admin.name_en') }}</label>
+                    <input id="name_en" type="text" name="name_en" value="{{ product.name_en if product else '' }}">
+                </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="model">{{ t('admin.model') }}</label>
+                    <input id="model" type="text" name="model" value="{{ product.model if product else '' }}" required>
+                </div>
+                <div>
+                    <label for="brand">{{ t('admin.brand') }}</label>
+                    <input id="brand" type="text" name="brand" value="{{ product.brand if product else 'Красный стул' }}" required>
+                </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="category">{{ t('admin.category') }}</label>
+                    <input id="category" type="text" name="category" value="{{ product.category if product else 'Стулья' }}" required>
+                </div>
+                <div>
+                    <label for="category_en">{{ t('admin.category_en') }}</label>
+                    <input id="category_en" type="text" name="category_en" value="{{ product.category_en if product else 'Chairs' }}">
+                </div>
+            </div>
+
+            <div>
+                <label for="description">{{ t('admin.description') }}</label>
+                <textarea id="description" name="description" rows="3" required>{{ product.description if product else '' }}</textarea>
+            </div>
+            <div>
+                <label for="description_en">{{ t('admin.description_en') }}</label>
+                <textarea id="description_en" name="description_en" rows="3">{{ product.description_en if product else '' }}</textarea>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="price">{{ t('admin.base_price') }}</label>
+                    <input id="price" type="text" name="price" value="{{ product.price if product else '' }}" required>
+                </div>
+                <div>
+                    <label for="photo">{{ t('admin.photo') }}</label>
+                    <div x-data="{ fileName: '' }" class="relative">
+                        <input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp"
+                               @change="fileName = $event.target.files[0]?.name || ''"
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                        <div class="btn-light w-full justify-start !min-h-[50px] !h-[50px] px-4 overflow-hidden">
+                            <span x-text="fileName || {{ t('admin.choose_file') | tojson | forceescape }}"
+                                  class="truncate" :class="fileName ? 'text-ink' : 'text-muted'">{{ t('admin.choose_file') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if not product %}
+            <div>
+                <label for="initial_variants">{{ t('admin.initial_variants') }}</label>
+                <textarea id="initial_variants" name="initial_variants" rows="3"
+                          placeholder="Красный велюр / Бук&#10;Графит / Дуб"></textarea>
+                <p class="text-xs text-muted mt-1">{{ t('admin.initial_variants_hint') }}</p>
+            </div>
+            {% endif %}
+
+            <label class="flex items-center gap-2.5 cursor-pointer !mb-0">
+                <input type="checkbox" name="is_active" {{ 'checked' if (not product or product.is_active) else '' }}>
+                <span>{{ t('admin.is_active') }}</span>
+            </label>
+
+            <button type="submit" class="btn w-full">{{ t('admin.save_product') }}</button>
+        </form>
+    </div>
+
+    {% if product %}
+    <div class="panel space-y-4">
+        <h2 class="text-xl font-semibold">{{ t('admin.variants_title') }}</h2>
+        <form action="/admin/products/{{ product.id }}/variants/add" method="post" enctype="multipart/form-data" class="grid sm:grid-cols-12 gap-3 items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="next" value="/admin/products/{{ product.id }}/edit">
+            <div class="sm:col-span-4">
+                <label>{{ t('admin.variant_name') }}</label>
+                <input type="text" name="variant_name" required>
+            </div>
+            <div class="sm:col-span-3">
+                <label>{{ t('admin.variant_name_en') }}</label>
+                <input type="text" name="variant_name_en">
+            </div>
+            <div class="sm:col-span-3">
+                <label>{{ t('admin.variant_photo') }}</label>
+                <div x-data="{ fileName: '' }" class="relative">
+                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required
+                           @change="fileName = $event.target.files[0]?.name || ''"
+                           class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                    <div class="btn-light w-full justify-start !min-h-[50px] !h-[50px] px-4 overflow-hidden">
+                        <span x-text="fileName || {{ t('admin.choose_file') | tojson | forceescape }}"
+                              class="truncate" :class="fileName ? 'text-ink' : 'text-muted'">{{ t('admin.choose_file') }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="sm:col-span-2">
+                <label>{{ t('admin.stock') }}</label>
+                <input type="number" name="stock" value="" placeholder="0" min="0" max="99999">
+            </div>
+            <div class="sm:col-span-12">
+                <button type="submit" class="btn w-full">{{ t('admin.add_variant') }}</button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

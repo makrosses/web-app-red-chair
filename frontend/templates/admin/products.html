@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('admin.products') }} - {{ t('admin.title') }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div>
+        <p class="eyebrow">{{ t('admin.title') }}</p>
+        <h1 class="page-title mt-1">{{ t('admin.products') }}</h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+        <a href="/admin/products/new" class="btn">{{ t('admin.new_product') }}</a>
+        <a href="/admin/orders" class="btn-light">{{ t('admin.orders') }}</a>
+        <form action="/admin/logout" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn-light">{{ t('admin.logout') }}</button>
+        </form>
+    </div>
+</div>
+
+{% if products %}
+<div class="space-y-6">
+    {% for p in products %}
+    {% set p_variants = variants | selectattr('product_id', 'equalto', p.id) | list %}
+    <div class="panel space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <img src="{{ p.photo }}" alt="{{ product_name(p) }}"
+                     class="w-20 h-20 rounded-xl object-cover border border-line bg-hero shrink-0">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="badge">{{ category_label(p) }}</span>
+                        <span class="text-xs text-muted">{{ p.model }} · {{ brand_label(p.brand) }}</span>
+                        {% if not p.is_active %}
+                            <span class="badge !bg-danger-surface !text-danger">Hidden</span>
+                        {% endif %}
+                    </div>
+                    <h2 class="text-xl font-semibold mt-1">{{ product_name(p) }}</h2>
+                    <div class="flex flex-wrap items-center gap-3 mt-1">
+                        <p class="text-sm font-semibold text-moss">{{ p.price|rub }}</p>
+                        <span class="text-xs text-muted">· {{ t('catalog.in_stock', count=p.stock) if p.stock > 0 else t('catalog.out_of_stock') }}</span>
+                    </div>
+                </div>
+            </div>
+            <a href="/admin/products/{{ p.id }}/edit" class="btn-light">{{ t('admin.edit_product') }}</a>
+        </div>
+
+        <div class="overflow-x-auto border border-line rounded-xl">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ t('admin.variant_name') }}</th>
+                        <th>{{ t('admin.variant_photo') }}</th>
+                        <th>{{ t('admin.stock') }}</th>
+                        <th>{{ t('admin.variant_price') }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in p_variants %}
+                    <tr>
+                        <td class="font-medium">
+                            {{ v.variant_name }}
+                            {% if v.variant_name_en %}<span class="block text-xs text-muted">{{ v.variant_name_en }}</span>{% endif %}
+                        </td>
+                        <td>
+                            <form action="/admin/variant-photo" method="post" enctype="multipart/form-data" class="flex items-center gap-2">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="variant_id" value="{{ v.id }}">
+                                <img src="{{ v.photo or p.photo }}" alt="{{ v.variant_name }}"
+                                     class="w-10 h-10 rounded-lg object-cover border border-line bg-hero shrink-0">
+                                <div x-data="{ fileName: '' }" class="relative w-36 shrink-0">
+                                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required
+                                           @change="fileName = $event.target.files[0]?.name || ''"
+                                           class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                                    <div class="btn-light w-full justify-start !py-1.5 !px-3 !min-h-9 !h-9 overflow-hidden">
+                                        <span x-text="fileName || {{ t('admin.choose_file') | tojson | forceescape }}"
+                                              class="truncate text-xs" :class="fileName ? 'text-ink' : 'text-muted'">{{ t('admin.choose_file') }}</span>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-light !py-1.5 !min-h-9">{{ t('admin.save_photo') }}</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form action="/admin/stock" method="post" class="flex items-center gap-2">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="variant_id" value="{{ v.id }}">
+                                <input type="number" name="stock" value="{{ v.stock }}" min="0" max="99999" class="!w-24 !py-1.5 !px-2.5">
+                                <button type="submit" class="btn-light !py-1.5 !min-h-9">{{ t('admin.save_stock') }}</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form action="/admin/variant-price" method="post" class="flex items-center gap-2">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="variant_id" value="{{ v.id }}">
+                                <input type="text" name="price" value="{{ v.price if v.price is not none else '' }}"
+                                       placeholder="{{ p.price }}" class="!w-28 !py-1.5 !px-2.5">
+                                <button type="submit" class="btn-light !py-1.5 !min-h-9">{{ t('admin.save_price') }}</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form action="/admin/variants/{{ v.id }}/delete" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="next" value="/admin">
+                                <button type="submit" class="btn-light !py-1.5 !min-h-9 text-danger">{{ t('admin.delete_variant') }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="rounded-xl border border-dashed border-line bg-paper/60 p-4 space-y-3">
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted">{{ t('admin.add_variant') }}</p>
+            <form action="/admin/products/{{ p.id }}/variants/add" method="post" enctype="multipart/form-data" class="grid sm:grid-cols-12 gap-3 items-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="next" value="/admin">
+                <div class="sm:col-span-3">
+                    <label>{{ t('admin.variant_name') }}</label>
+                    <input type="text" name="variant_name" placeholder="200×90 см, серый велюр" required>
+                </div>
+                <div class="sm:col-span-3">
+                    <label>{{ t('admin.variant_name_en') }}</label>
+                    <input type="text" name="variant_name_en" placeholder="200×90 cm, grey velvet">
+                </div>
+                <div class="sm:col-span-2">
+                    <label>{{ t('admin.variant_photo') }}</label>
+                    <div x-data="{ fileName: '' }" class="relative">
+                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required
+                               @change="fileName = $event.target.files[0]?.name || ''"
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                        <div class="btn-light w-full justify-start !min-h-[50px] !h-[50px] px-4 overflow-hidden">
+                            <span x-text="fileName || {{ t('admin.choose_file') | tojson | forceescape }}"
+                                  class="truncate" :class="fileName ? 'text-ink' : 'text-muted'">{{ t('admin.choose_file') }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="sm:col-span-1">
+                    <label>{{ t('admin.stock') }}</label>
+                    <input type="number" name="stock" value="" placeholder="0" min="0" max="99999">
+                </div>
+                <div class="sm:col-span-2">
+                    <label>{{ t('admin.save_price') }}</label>
+                    <input type="text" name="price" placeholder="{{ p.price }}">
+                </div>
+                <div class="sm:col-span-1">
+                    <button type="submit" class="btn w-full" title="{{ t('admin.add_variant') }}">+</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="panel text-center py-12">
+    <p class="muted">{{ t('catalog.empty') }}</p>
+</div>
+{% endif %}
+{% endblock %}

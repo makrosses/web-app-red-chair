@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Krasny Stul PostgreSQL in Docker",
+      "Group": "Servers",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "furniture_store",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}

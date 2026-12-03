@@ -1,0 +1,2 @@
+-r requirements.txt
+redis>=5.2.0,<9.0.0

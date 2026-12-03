@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('error.title', code=status) }} - {{ t('site.name') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto panel text-center py-10 space-y-5">
+    <p class="eyebrow">HTTP {{ status }}</p>
+    <h1 class="page-title">{{ t('error.title', code=status) }}</h1>
+    <p class="muted text-base">{{ message }}</p>
+    <a href="/" class="btn">{{ t('error.back_home') }}</a>
+</div>
+{% endblock %}

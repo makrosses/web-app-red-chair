@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('admin.verify_title') }} - {{ t('site.name') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto panel space-y-6">
+    <div>
+        <p class="eyebrow">{{ t('admin.title') }}</p>
+        <h1 class="page-title mt-1">{{ t('admin.verify_title') }}</h1>
+    </div>
+
+    <div class="rounded-xl border border-warning/30 bg-warning-surface text-warning px-4 py-3 text-sm space-y-1">
+        <p>{{ t('admin.verify_hint', phone=phone) }}</p>
+        <p class="text-lg font-bold tracking-widest">{{ demo_code }}</p>
+    </div>
+
+    {% if error %}
+    <div class="rounded-xl border border-danger/30 bg-danger-surface text-danger px-4 py-3 text-sm font-medium">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <form action="/admin/login/verify" method="post" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div>
+            <label for="admin-code">{{ t('admin.code_label') }}</label>
+            <input id="admin-code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+        </div>
+        <button type="submit" class="btn w-full">{{ t('admin.verify_submit') }}</button>
+    </form>
+</div>
+{% endblock %}

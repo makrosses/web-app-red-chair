@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product_name(product) }} - {{ t('site.name') }}{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="btn-light">{{ t('product.back') }}</a>
+</div>
+
+<div class="grid lg:grid-cols-12 gap-8 items-start"
+     x-data="{
+        selectedId: {{ (variants | selectattr('stock', 'gt', 0) | list | first).id if (variants | selectattr('stock', 'gt', 0) | list) else (variants[0].id if variants else 'null') }},
+        variants: {
+            {% for v in variants %}
+            '{{ v.id }}': {
+                id: {{ v.id }},
+                stock: {{ v.stock }},
+                priceText: {{ (v.effective_price|rub) | tojson | forceescape }},
+                photo: {{ (v.get('photo') or product.photo) | tojson | forceescape }}
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        },
+        get current() {
+            return this.selectedId ? this.variants[String(this.selectedId)] : null;
+        }
+     }">
+    <div class="lg:col-span-6 panel !p-3 overflow-hidden">
+        <img src="{{ product.photo }}"
+             :src="current && current.photo ? current.photo : {{ product.photo | tojson | forceescape }}"
+             alt="{{ product_name(product) }}"
+             class="w-full max-h-[520px] object-cover rounded-xl bg-hero">
+    </div>
+
+    <div class="lg:col-span-6 panel space-y-6">
+        <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="badge">{{ category_label(product) }}</span>
+                <span class="text-sm text-muted">{{ t('product.brand') }}: {{ brand_label(product.brand) }}</span>
+                <span class="text-sm text-muted">· {{ t('product.model') }}: {{ product.model }}</span>
+            </div>
+            <h1 class="page-title">{{ product_name(product) }}</h1>
+            <p class="text-2xl font-semibold text-moss" x-text="current ? current.priceText : '{{ product.price_low|rub }}'">
+                {{ product.price_low|rub }}
+            </p>
+        </div>
+
+        <p class="muted text-base">{{ product_description(product) }}</p>
+
+        {% if variants %}
+        <form action="/cart/add" method="post" class="space-y-5">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div>
+                <label>{{ t('product.choose_variant') }}</label>
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                    {% for v in variants %}
+                    <label class="mb-0 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 cursor-pointer transition"
+                           :class="selectedId === {{ v.id }} ? 'border-moss bg-moss/5' : 'border-line bg-surface'">
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <input type="radio" name="variant_id" value="{{ v.id }}"
+                                   x-model.number="selectedId"
+                                   {{ 'disabled' if v.stock <= 0 else '' }}>
+                            <span class="text-sm font-medium {{ 'text-disabled line-through' if v.stock <= 0 else '' }}">
+                                {{ variant_label(v) }}
+                            </span>
+                        </span>
+                        <span class="text-xs font-semibold shrink-0 {{ 'text-moss' if v.stock > 0 else 'text-disabled' }}">
+                            {{ v.effective_price|rub }}
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-end gap-4">
+                <div class="w-28">
+                    <label for="qty">{{ t('product.quantity') }}</label>
+                    <input id="qty" type="number" name="quantity" value="1" min="1"
+                           :max="current ? Math.min(99, Math.max(1, current.stock)) : 1">
+                </div>
+                <div class="flex-1 min-w-[200px]">
+                    <button type="submit" class="btn w-full"
+                            :disabled="!current || current.stock <= 0">
+                        {{ t('product.add_to_cart') }}
+                    </button>
+                </div>
+            </div>
+
+            <p class="text-sm text-muted" x-show="current">
+                {% set stock_parts = t('catalog.in_stock', count='__STOCK__').split('__STOCK__') %}
+                <span x-show="current && current.stock > 0">
+                    {{ stock_parts[0] }}<strong x-text="current ? current.stock : 0"></strong>{{ stock_parts[1] if stock_parts|length > 1 else '' }}
+                </span>
+                <span x-show="current && current.stock <= 0" class="text-danger">
+                    {{ t('catalog.out_of_stock') }}
+                </span>
+            </p>
+        </form>
+        {% else %}
+        <div class="notice">{{ t('product.no_variants') }}</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

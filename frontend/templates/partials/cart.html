@@ -1,0 +1,133 @@
+{% if request.headers.get('HX-Request') %}
+<span id="cart-badge" hx-swap-oob="true" class="badge">{{ cart_count }}</span>
+{% endif %}
+
+{% if error %}
+<div class="rounded-xl border border-danger/30 bg-danger-surface text-danger px-4 py-3 text-sm font-medium mb-6">
+    {{ error }}
+</div>
+{% endif %}
+
+{% set ns = namespace(has_issue=false) %}
+{% for item in items %}
+    {% if not item.is_active or item.stock < item.quantity %}
+        {% set ns.has_issue = true %}
+    {% endif %}
+{% endfor %}
+
+{% if ns.has_issue %}
+<div class="rounded-xl border border-warning/30 bg-warning-surface text-warning px-4 py-3 text-sm font-medium mb-6">
+    {{ t('cart.issue_warning') }}
+</div>
+{% endif %}
+
+{% if items %}
+<div class="grid lg:grid-cols-12 gap-8 items-start">
+    <div class="lg:col-span-7 space-y-4">
+        {% for item in items %}
+        <div class="panel flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+            <img src="{{ item.photo }}" alt="{{ product_name(item) }}"
+                 class="w-24 h-24 rounded-xl object-cover border border-line shrink-0 bg-hero">
+            <div class="flex-1 min-w-0 space-y-1">
+                <a href="/products/{{ item.product_id }}" class="font-semibold text-base hover:text-moss">
+                    {{ product_name(item) }}
+                </a>
+                <p class="text-sm text-muted">{{ t('cart.variant') }}: {{ variant_label(item) }}</p>
+                <p class="text-sm font-semibold">{{ item.price|rub }} × {{ item.quantity }} = {{ item.line_total|rub }}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <form action="/cart/change" method="post"
+                      hx-post="/cart/change" hx-target="#cart-region" hx-swap="innerHTML"
+                      hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+                      class="flex items-center gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="variant_id" value="{{ item.variant_id }}">
+                    <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ [99, item.stock]|min }}"
+                           class="!w-20 !py-2 !px-3 text-center" aria-label="{{ t('cart.qty') }}">
+                    <button type="submit" class="btn-light !py-2 !min-h-10">{{ t('cart.update') }}</button>
+                </form>
+                <form action="/cart/change" method="post"
+                      hx-post="/cart/change" hx-target="#cart-region" hx-swap="innerHTML"
+                      hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="variant_id" value="{{ item.variant_id }}">
+                    <input type="hidden" name="quantity" value="0">
+                    <button type="submit" class="btn-light !py-2 !min-h-10 text-danger">{{ t('cart.remove') }}</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="lg:col-span-5 panel space-y-5">
+        {% if user %}
+        <form action="/checkout" method="post" class="space-y-4"
+              x-data="bonusCheckout({{ subtotal }}, {{ user.points_balance }})">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+
+            <div class="flex justify-between text-base">
+                <span class="text-muted">{{ t('cart.subtotal') }}</span>
+                <span class="font-semibold">{{ subtotal|rub }}</span>
+            </div>
+
+            <div class="notice">
+                {{ t('cart.balance', points=user.points_balance) }}
+            </div>
+
+            {% if max_points > 0 %}
+            <div>
+                <label for="points">{{ t('cart.points_label', max_points=max_points) }}</label>
+                <input id="points" type="number" name="points" min="0" max="{{ max_points }}"
+                       x-model.number="points">
+            </div>
+            <div class="flex justify-between text-sm text-moss" x-show="discount > 0">
+                <span>{{ t('cart.discount') }}</span>
+                <span x-text="'−' + format(discount)"></span>
+            </div>
+            {% else %}
+            <input type="hidden" name="points" value="0">
+            {% endif %}
+
+            <div class="flex justify-between text-xl font-semibold border-t border-line pt-3">
+                <span>{{ t('cart.payable') }}</span>
+                <span x-text="format(payable)">{{ subtotal|rub }}</span>
+            </div>
+
+            <div>
+                <label for="recipient_name">{{ t('cart.recipient') }}</label>
+                <input id="recipient_name" type="text" name="recipient_name" required>
+            </div>
+            <div>
+                <label for="address">{{ t('cart.address') }}</label>
+                <textarea id="address" name="address" rows="3" required></textarea>
+            </div>
+
+            <p class="text-xs text-muted">
+                {{ t('cart.legal_notice') }}
+                <a href="/legal/terms" class="underline hover:text-moss">{{ t('legal.terms') }}</a>,
+                <a href="/legal/privacy" class="underline hover:text-moss">{{ t('legal.privacy') }}</a>.
+            </p>
+
+            <button type="submit" class="btn w-full" {{ 'disabled' if ns.has_issue else '' }}>
+                {{ t('cart.place_order') }}
+            </button>
+        </form>
+        {% else %}
+        <div class="space-y-4">
+            <div class="flex justify-between text-xl font-semibold">
+                <span>{{ t('cart.subtotal') }}</span>
+                <span>{{ subtotal|rub }}</span>
+            </div>
+            <div class="notice">{{ t('cart.guest_notice') }}</div>
+            <a href="/login?next=/cart" class="btn w-full">{{ t('cart.login_to_checkout') }}</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="panel text-center py-12 space-y-4">
+    <p class="muted text-base">{{ t('cart.empty') }}</p>
+    <a href="/" class="btn">{{ t('cart.go_catalog') }}</a>
+</div>
+{% endif %}

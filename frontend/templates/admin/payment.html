@@ -1,0 +1,27 @@
+{% set pay = payment_summary(o) %}
+{% if pay %}
+<div class="rounded-xl border border-line bg-paper p-4 space-y-2 text-sm">
+    <div class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold">{{ t('payment.title') }}:</span>
+        <span class="badge">{{ pay.status_label }}</span>
+        {% if pay.attempt and pay.attempt.refund_status != 'none' %}
+            <span class="badge">{{ pay.refund_label }}</span>
+        {% endif %}
+    </div>
+
+    {% if o.status == 'accepted' and (not pay.attempt or pay.attempt.status != 'succeeded') %}
+        <p class="text-muted">{{ t('payment.admin_wait') }}</p>
+        {% if pay.attempt %}
+        <form action="/admin/orders/{{ o.id }}/payment/check" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn-light">{{ t('cart.update') }}</button>
+        </form>
+        {% endif %}
+    {% elif o.status == 'accepted' and pay.attempt and pay.attempt.status == 'succeeded' and pay.attempt.refund_status in ('none', 'canceled') %}
+        <form action="/admin/orders/{{ o.id }}/refund" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn-light text-danger">{{ t('payment.admin_refund') }}</button>
+        </form>
+    {% endif %}
+</div>
+{% endif %}

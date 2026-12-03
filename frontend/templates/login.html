@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('login.title') }} - {{ t('site.name') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto panel space-y-6">
+    <div>
+        <h1 class="page-title">{{ t('login.title') if step == 'phone' else t('login.code_title') }}</h1>
+        <p class="muted mt-2">{{ t('login.subtitle') }}</p>
+    </div>
+
+    {% if error %}
+    <div class="rounded-xl border border-danger/30 bg-danger-surface text-danger px-4 py-3 text-sm font-medium">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    {% if step == 'phone' %}
+    <form action="/login" method="post" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <div>
+            <label for="phone">{{ t('login.phone_label') }}</label>
+            <input id="phone" type="tel" name="phone" value="{{ phone }}"
+                   placeholder="{{ t('login.phone_placeholder') }}" required>
+        </div>
+        <button type="submit" class="btn w-full">{{ t('login.send_code') }}</button>
+    </form>
+    {% else %}
+    <div class="rounded-xl border border-warning/30 bg-warning-surface text-warning px-4 py-3 text-sm space-y-1">
+        <p>{{ t('login.code_hint', phone=phone) }}</p>
+        <p class="text-lg font-bold tracking-widest">123456</p>
+    </div>
+
+    <form action="/login/verify" method="post" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <div>
+            <label for="code">{{ t('login.code_label') }}</label>
+            <input id="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+        </div>
+        <button type="submit" class="btn w-full">{{ t('login.verify') }}</button>
+    </form>
+
+    <div class="pt-2">
+        <a href="/login?next={{ next }}" class="btn-light w-full">{{ t('login.restart') }}</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

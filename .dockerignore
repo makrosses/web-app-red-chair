@@ -1,0 +1,14 @@
+.env
+.env-*
+.venv
+*.docx
+*.pdf
+*.exe
+.git
+__pycache__
+*.pyc
+.pytest_cache
+tools
+frontend/static/uploads
+examples/.env
+deploy/vps/access.private.txt

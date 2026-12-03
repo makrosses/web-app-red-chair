@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('site.name') }} - {{ t('nav.catalog') }}{% endblock %}
+
+{% block content %}
+<section class="rounded-3xl bg-hero border border-line p-6 sm:p-10 mb-8 grid md:grid-cols-12 gap-6 items-center">
+    <div class="md:col-span-7 space-y-4">
+        <p class="eyebrow">{{ t('hero.eyebrow') }}</p>
+        <h1 class="page-title">{{ t('hero.title') }}</h1>
+        <p class="muted max-w-2xl">{{ t('hero.subtitle') }}</p>
+    </div>
+    <div class="md:col-span-5">
+        <img src="{{ asset_url('products/hero-furniture.png') }}" alt="{{ t('site.name') }}"
+             class="w-full h-56 sm:h-64 object-cover rounded-2xl border border-line bg-surface">
+    </div>
+</section>
+
+<section class="panel mb-8">
+    <form action="/" method="get" class="grid sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+        <div class="lg:col-span-5">
+            <label for="q">{{ t('catalog.search_label') }}</label>
+            <input id="q" type="search" name="q" value="{{ q }}" placeholder="{{ t('catalog.search_placeholder') }}">
+        </div>
+        <div class="lg:col-span-3">
+            <label for="category">{{ t('catalog.category_label') }}</label>
+            <select id="category" name="category">
+                <option value="">{{ t('catalog.all_categories') }}</option>
+                {% for c in categories %}
+                    <option value="{{ c.category }}" {{ 'selected' if category == c.category else '' }}>{{ c.category }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="lg:col-span-2">
+            <label for="brand">{{ t('catalog.brand_label') }}</label>
+            <select id="brand" name="brand">
+                <option value="">{{ t('catalog.all_brands') }}</option>
+                {% for b in brands %}
+                    <option value="{{ b.brand }}" {{ 'selected' if brand == b.brand else '' }}>{{ brand_label(b.brand) }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="lg:col-span-2 flex gap-2">
+            <button type="submit" class="btn flex-1">{{ t('catalog.filter_submit') }}</button>
+            <a href="/" class="btn-light">{{ t('catalog.filter_reset') }}</a>
+        </div>
+    </form>
+</section>
+
+{% if products %}
+<section class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for p in products %}
+    {% set photos = p.get('variant_photos') or [p.photo] %}
+    <article class="panel !p-0 overflow-hidden flex flex-col"
+             x-data="{
+                idx: 0,
+                sx: null,
+                sy: null,
+                prev() { this.idx = (this.idx - 1 + {{ photos|length }}) % {{ photos|length }}; },
+                next() { this.idx = (this.idx + 1) % {{ photos|length }}; }
+             }">
+        <div class="relative bg-hero/50 overflow-hidden"
+             {% if photos|length > 1 %}
+             @touchstart.passive="sx = $event.changedTouches[0].clientX; sy = $event.changedTouches[0].clientY"
+             @touchend.passive="if (sx !== null) { const dx = $event.changedTouches[0].clientX - sx; const dy = $event.changedTouches[0].clientY - sy; if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? next() : prev(); } sx = null; sy = null; }"
+             {% endif %}>
+            <a href="/products/{{ p.id }}" class="block overflow-hidden">
+                <div class="flex transition-transform duration-500 ease-in-out"
+                     :style="'transform: translateX(-' + (idx * 100) + '%)'">
+                    {% for photo in photos %}
+                    <img src="{{ photo }}" alt="{{ product_name(p) }}" class="w-full h-60 object-cover shrink-0">
+                    {% endfor %}
+                </div>
+            </a>
+            {% if photos|length > 1 %}
+            <button type="button" @click="prev()" aria-label="Previous variant"
+                    class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full border border-line bg-surface/85 text-ink backdrop-blur-sm flex items-center justify-center transition hover:border-moss hover:text-moss">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/>
+                </svg>
+            </button>
+            <button type="button" @click="next()" aria-label="Next variant"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full border border-line bg-surface/85 text-ink backdrop-blur-sm flex items-center justify-center transition hover:border-moss hover:text-moss">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/>
+                </svg>
+            </button>
+            <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/25 backdrop-blur-sm">
+                {% for _ in photos %}
+                <button type="button" @click="idx = {{ loop.index0 }}" aria-label="Variant {{ loop.index }}"
+                        class="h-2 rounded-full transition-all"
+                        :class="idx === {{ loop.index0 }} ? 'w-4 bg-white' : 'w-2 bg-white/55 hover:bg-white/85'"></button>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        <div class="p-5 flex-1 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+                <span class="badge">{{ category_label(p) }}</span>
+                <span class="text-xs text-muted">{{ p.model }}</span>
+            </div>
+            <div>
+                <p class="text-xs text-muted">{{ brand_label(p.brand) }}</p>
+                <h2 class="text-xl font-semibold mt-0.5">
+                    <a href="/products/{{ p.id }}" class="hover:text-moss">{{ product_name(p) }}</a>
+                </h2>
+            </div>
+            <p class="muted line-clamp-2 flex-1">{{ product_description(p) }}</p>
+            <div class="pt-3 border-t border-line flex items-center justify-between gap-3">
+                <div>
+                    {% if p.price_low != p.price_high %}
+                        <p class="text-lg font-semibold">{{ t('catalog.from_price', price=p.price_low|rub) }}</p>
+                    {% else %}
+                        <p class="text-lg font-semibold">{{ p.price_low|rub }}</p>
+                    {% endif %}
+                    {% if p.stock > 0 %}
+                        <p class="text-xs text-moss font-medium">{{ t('catalog.in_stock', count=p.stock) }}</p>
+                    {% else %}
+                        <p class="text-xs text-disabled">{{ t('catalog.out_of_stock') }}</p>
+                    {% endif %}
+                </div>
+                <a href="/products/{{ p.id }}" class="btn">{{ t('catalog.open') }}</a>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<div class="panel text-center py-12">
+    <p class="muted text-base">{{ t('catalog.empty') }}</p>
+</div>
+{% endif %}
+{% endblock %}

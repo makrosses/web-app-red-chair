@@ -1,0 +1,12 @@
+.venv/
+.env
+.env-*
+__pycache__/
+*.pyc
+.pytest_cache/
+tools/
+frontend/static/uploads/*
+!frontend/static/uploads/.gitkeep
+frontend/static/vendor/
+frontend/static/css/app.css
+deploy/vps/access.private.txt

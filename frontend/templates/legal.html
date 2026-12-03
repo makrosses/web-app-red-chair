@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t(legal_title) }} - {{ t('site.name') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+    <div class="panel space-y-5">
+        <div class="space-y-2">
+            <p class="eyebrow">{{ t('site.name') }}</p>
+            <h1 class="page-title">{{ t(legal_title) }}</h1>
+            <p class="text-xs text-muted">{{ t('legal.version', version=legal_version) }}</p>
+        </div>
+
+        {% if legal_slug != 'cookies' %}
+        <div class="rounded-xl border border-warning/30 bg-warning-surface text-warning px-4 py-3 text-sm">
+            {{ t('legal.demo_notice') }}
+        </div>
+        {% endif %}
+
+        <div class="space-y-5">
+            {% for heading_key, body_keys in legal_sections %}
+            <section class="space-y-2">
+                <h2 class="text-lg font-semibold">{{ t(heading_key) }}</h2>
+                {% for body_key in body_keys %}
+                    <p class="muted text-base">{{ t(body_key) }}</p>
+                {% endfor %}
+            </section>
+            {% endfor %}
+        </div>
+
+        {% if legal_slug == 'cookies' %}
+        <div class="overflow-x-auto border border-line rounded-xl">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ t('legal.cookies.table_cookie') }}</th>
+                        <th>{{ t('legal.cookies.table_purpose') }}</th>
+                        <th>{{ t('legal.cookies.table_lifetime') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>session</code></td>
+                        <td>{{ t('legal.cookies.row_session_purpose') }}</td>
+                        <td>{{ t('legal.cookies.row_session_ttl') }}</td>
+                    </tr>
+                    <tr>
+                        <td><code>language</code></td>
+                        <td>{{ t('legal.cookies.row_lang_purpose') }}</td>
+                        <td>{{ t('legal.cookies.row_lang_ttl') }}</td>
+                    </tr>
+                    <tr>
+                        <td><code>localStorage: redchair-theme</code></td>
+                        <td>{{ t('legal.cookies.row_theme_purpose') }}</td>
+                        <td>{{ t('legal.cookies.row_theme_ttl') }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="panel space-y-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-muted">{{ t('legal.other_docs') }}</h2>
+        <div class="flex flex-wrap gap-2">
+            {% for slug, info in legal_pages.items() %}
+                <a href="/legal/{{ slug }}" class="btn-light !py-2 !min-h-10 {{ 'border-moss text-moss' if slug == legal_slug else '' }}">
+                    {{ t(info[0]) }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ t('site.name') }}{% endblock %}</title>
+    <script src="{{ asset_url('js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+    <script src="{{ asset_url('js/shop.js') }}" defer></script>
+    <script src="{{ asset_url('vendor/htmx.min.js') }}" defer></script>
+    <script src="{{ asset_url('vendor/alpine.min.js') }}" defer></script>
+</head>
+<body class="min-h-screen flex flex-col" x-data="{ mobileNav: false }">
+    <header class="border-b border-line bg-surface/90 backdrop-blur sticky top-0 z-30">
+        <div class="wrap py-3 flex items-center gap-4">
+            <a href="/" class="flex items-center gap-2.5 font-semibold text-lg tracking-tight shrink-0">
+                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-moss text-white" aria-hidden="true">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M7 4h10v7H7zM6 11h12v3H6zM7 14v6M17 14v6"/>
+                    </svg>
+                </span>
+                <span>{{ t('site.name') }}</span>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-2 ml-4">
+                <a href="/" class="btn-light !py-2 !min-h-10">{{ t('nav.catalog') }}</a>
+                <a href="/cart" class="btn-light !py-2 !min-h-10">
+                    <span>{{ t('nav.cart') }}</span>
+                    <span id="cart-badge" class="badge">{{ cart_count }}</span>
+                </a>
+                {% if user %}
+                    <a href="/orders" class="btn-light !py-2 !min-h-10">{{ t('nav.orders') }}</a>
+                {% else %}
+                    <a href="/login" class="btn-light !py-2 !min-h-10">{{ t('nav.login') }}</a>
+                {% endif %}
+            </nav>
+
+            <div class="ml-auto flex items-center gap-2">
+                <form action="/language" method="post" class="inline-flex rounded-xl border border-line bg-paper p-0.5">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+                    <button type="submit" name="language" value="ru"
+                            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg transition {{ 'bg-action text-on-action' if lang == 'ru' else 'text-muted hover:text-ink' }}">
+                        {{ t('lang.ru') }}
+                    </button>
+                    <button type="submit" name="language" value="en"
+                            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg transition {{ 'bg-action text-on-action' if lang == 'en' else 'text-muted hover:text-ink' }}">
+                        {{ t('lang.en') }}
+                    </button>
+                </form>
+
+                <div class="theme-control hidden sm:flex">
+                    <label for="theme-select" class="sr-only">{{ t('theme.label') }}</label>
+                    <select id="theme-select" data-theme-select aria-label="{{ t('theme.label') }}">
+                        <option value="system">{{ t('theme.system') }}</option>
+                        <option value="light">{{ t('theme.light') }}</option>
+                        <option value="dark">{{ t('theme.dark') }}</option>
+                    </select>
+                </div>
+
+                {% if user %}
+                <form action="/logout" method="post" class="hidden md:block">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-light !py-2 !min-h-10">{{ t('nav.logout') }}</button>
+                </form>
+                {% endif %}
+
+                <button type="button" class="btn-light md:hidden !px-3 !py-2" @click="mobileNav = !mobileNav" :aria-expanded="mobileNav.toString()">
+                    {{ t('nav.menu') }}
+                </button>
+            </div>
+        </div>
+
+        <div class="md:hidden border-t border-line bg-surface" x-show="mobileNav" x-cloak>
+            <div class="wrap py-3 flex flex-col gap-2">
+                <a href="/" class="btn-light justify-start">{{ t('nav.catalog') }}</a>
+                <a href="/cart" class="btn-light justify-between">
+                    <span>{{ t('nav.cart') }}</span>
+                    <span class="badge">{{ cart_count }}</span>
+                </a>
+                {% if user %}
+                    <a href="/orders" class="btn-light justify-start">{{ t('nav.orders') }}</a>
+                    <form action="/logout" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn-light w-full justify-start">{{ t('nav.logout') }}</button>
+                    </form>
+                {% else %}
+                    <a href="/login" class="btn-light justify-start">{{ t('nav.login') }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 wrap w-full py-8">
+        {% if flash %}
+        <div class="notice mb-6 font-medium">{{ flash }}</div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-line bg-surface mt-12">
+        <div class="wrap py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-muted">
+            <div class="font-semibold text-ink">{{ t('site.name') }} · {{ t('site.tagline') }}</div>
+            <nav class="flex flex-wrap gap-x-5 gap-y-2">
+                <a href="/legal/terms" class="hover:text-moss underline-offset-4 hover:underline">{{ t('legal.terms') }}</a>
+                <a href="/legal/privacy" class="hover:text-moss underline-offset-4 hover:underline">{{ t('legal.privacy') }}</a>
+                <a href="/legal/cookies" class="hover:text-moss underline-offset-4 hover:underline">{{ t('legal.cookies') }}</a>
+                <a href="/legal/delivery-returns" class="hover:text-moss underline-offset-4 hover:underline">{{ t('legal.delivery') }}</a>
+                <a href="/legal/seller" class="hover:text-moss underline-offset-4 hover:underline">{{ t('legal.seller') }}</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,23 @@
+[Unit]
+Description=Krasny Stul furniture store
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=krasny
+Group=krasny
+WorkingDirectory=/srv/project
+EnvironmentFile=/etc/krasny-stul/environment
+ExecStart=/srv/project/.venv/bin/python -m backend.main
+Restart=on-failure
+RestartSec=3
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/project/frontend/static/uploads
+
+[Install]
+WantedBy=multi-user.target

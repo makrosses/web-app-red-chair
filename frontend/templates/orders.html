@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('orders.title') }} - {{ t('site.name') }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <h1 class="page-title">{{ t('orders.title') }}</h1>
+    <div class="badge">{{ t('cart.balance', points=user.points_balance) }}</div>
+</div>
+
+{% if orders %}
+<div class="space-y-4">
+    {% for o in orders %}
+    <div class="panel flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+            <div class="flex items-center gap-3">
+                <h2 class="text-lg font-semibold">{{ t('orders.order_number', id=o.id) }}</h2>
+                <span class="badge">{{ o.status | status_label }}</span>
+            </div>
+            <p class="text-sm text-muted">{{ o.recipient_name }} · {{ o.address }}</p>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="text-lg font-semibold">{{ o.total|rub }}</span>
+            <a href="/orders/{{ o.id }}" class="btn-light">{{ t('orders.open') }}</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="panel text-center py-12 space-y-4">
+    <p class="muted text-base">{{ t('orders.empty') }}</p>
+    <a href="/" class="btn">{{ t('cart.go_catalog') }}</a>
+</div>
+{% endif %}
+{% endblock %}

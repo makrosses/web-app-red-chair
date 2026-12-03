@@ -1,0 +1,65 @@
+@import "tailwindcss" source(none);
+@source "../../templates";
+
+@theme {
+    --color-paper: light-dark(#f6f3ef, #121110);
+    --color-hero: light-dark(#ede4da, #231b19);
+    --color-surface: light-dark(#ffffff, #1c1917);
+    --color-ink: light-dark(#1c1917, #f2ede8);
+    --color-moss: light-dark(#9e2a2b, #e07a6e);
+    --color-action: light-dark(#1c1917, #e07a6e);
+    --color-on-action: light-dark(#ffffff, #1c1210);
+    --color-muted: light-dark(#57534e, #b8b0a8);
+    --color-disabled: light-dark(#78716c, #8c847d);
+    --color-line: light-dark(#dfd7ce, #3f3834);
+    --color-danger-surface: light-dark(#fef2f2, #462525);
+    --color-danger: light-dark(#991b1b, #fecaca);
+    --color-warning-surface: light-dark(#fffbeb, #3d301b);
+    --color-warning: light-dark(#78350f, #fde68a);
+    --font-sans: "Segoe UI", Arial, sans-serif;
+}
+
+@layer base {
+    :root { color-scheme: light dark; }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    body { @apply bg-paper text-ink font-sans antialiased; }
+    h1, h2, h3, p { overflow-wrap: anywhere; }
+    input, select, textarea { min-width: 0; }
+    button, a, input, select, textarea {
+        @apply focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-moss;
+    }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    label { @apply block text-sm font-semibold mb-2; }
+    input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea {
+        @apply w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink;
+    }
+    input[type=checkbox], input[type=radio] { accent-color: var(--color-moss); }
+    table { @apply w-full border-collapse text-left text-sm; }
+    th { @apply border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted; }
+    td { @apply border-b border-line px-4 py-4 align-top; }
+}
+
+@layer components {
+    .wrap { @apply mx-auto max-w-7xl px-4 sm:px-8; }
+    .btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-action px-5 py-3 text-sm font-semibold text-on-action transition hover:bg-moss;
+    }
+    .btn-light {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 py-3 text-sm font-semibold transition hover:border-moss hover:text-moss;
+    }
+    .panel { @apply min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-7; }
+    .eyebrow { @apply text-xs font-bold uppercase tracking-[.2em] text-moss; }
+    .muted { @apply text-sm leading-relaxed text-muted; }
+    .badge { @apply inline-flex rounded-full bg-moss/10 px-3 py-1 text-xs font-semibold text-moss; }
+    .page-title { @apply text-3xl font-semibold tracking-tight sm:text-4xl; }
+    .field { @apply space-y-2; }
+    .notice { @apply rounded-xl border border-moss/20 bg-moss/5 px-4 py-3 text-sm leading-relaxed; }
+    .theme-control { @apply ml-auto mb-0 flex items-center; }
+    .theme-control select { @apply min-h-11 w-auto max-w-36 py-2 pr-2 pl-3 text-sm; }
+}
+
+[x-cloak] { display: none !important; }
+.htmx-indicator { display: none; }
+.htmx-request .htmx-indicator { display: inline; }

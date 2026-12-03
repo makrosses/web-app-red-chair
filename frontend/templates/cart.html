@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('cart.title') }} - {{ t('site.name') }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title mb-6">{{ t('cart.title') }}</h1>
+<div id="cart-region">
+    {% include "partials/cart.html" %}
+</div>
+{% endblock %}
