@@ -7,6 +7,8 @@ __pycache__/
 tools/
 frontend/static/uploads/*
 !frontend/static/uploads/.gitkeep
+!frontend/static/uploads/3f8d6487646c4eb7b95f4e97cc37e2eb.webp
+!frontend/static/uploads/9dec32ad056e48b0a0e71c05a9e8ba44.webp
 frontend/static/vendor/
 frontend/static/css/app.css
 deploy/vps/access.private.txt
